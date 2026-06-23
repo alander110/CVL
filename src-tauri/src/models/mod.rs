@@ -85,3 +85,40 @@ pub struct DbStats {
     pub total_items: i64,
     pub db_size_bytes: i64,
 }
+
+/// Diff 行类型
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffLine {
+    pub line_type: String,   // "equal" | "insert" | "delete"
+    pub old_line: Option<u32>,
+    pub new_line: Option<u32>,
+    pub content: String,
+}
+
+/// Diff 统计
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffStats {
+    pub total_lines: u32,
+    pub added: u32,
+    pub removed: u32,
+    pub modified: u32,
+    pub similarity: f64,  // 0.0 - 1.0
+}
+
+/// Diff 结果
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffResult {
+    pub lines: Vec<DiffLine>,
+    pub stats: DiffStats,
+    pub left_item: ClipItem,
+    pub right_item: ClipItem,
+}
+
+/// 对比历史记录
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DiffHistory {
+    pub id: i64,
+    pub item_id_1: String,
+    pub item_id_2: String,
+    pub created_at: i64,
+}

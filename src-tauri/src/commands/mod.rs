@@ -1,3 +1,7 @@
+pub mod batch;
+pub mod tags;
+pub mod settings;
+
 use std::sync::Arc;
 use tauri::State;
 

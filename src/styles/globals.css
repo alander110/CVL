@@ -66,3 +66,15 @@
     background: rgba(255, 255, 255, 0.25);
   }
 }
+
+/* Slide-up animation for batch action bar */
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}

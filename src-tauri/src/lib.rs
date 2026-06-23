@@ -1,4 +1,4 @@
-mod clipboard;
+﻿mod clipboard;
 mod commands;
 mod db;
 mod models;
@@ -45,6 +45,31 @@ pub fn run() {
             commands::clear_history,
             commands::get_settings,
             commands::update_setting,
+            commands::batch::batch_delete,
+            commands::batch::batch_permanent_delete,
+            commands::batch::batch_favorite,
+            commands::batch::batch_add_tag,
+            commands::batch::get_deleted_items,
+            commands::batch::restore_item,
+            commands::batch::restore_items,
+            commands::batch::empty_recycle_bin,
+            commands::batch::edit_item_content,
+            commands::tags::get_tags,
+            commands::tags::create_tag,
+            commands::tags::delete_tag,
+            commands::tags::update_tag,
+            commands::tags::add_item_tag,
+            commands::tags::remove_item_tag,
+            commands::tags::get_item_tags,
+            commands::tags::merge_tags,
+            commands::tags::get_items_by_tags,
+            commands::settings::get_app_info,
+            commands::settings::export_items,
+            commands::settings::import_items,
+            commands::settings::backup_database,
+            commands::settings::restore_database,
+            commands::settings::vacuum_database,
+            commands::settings::reset_all_data,
         ])
         .setup(move |app| {
             let app_handle = app.handle().clone();

@@ -10,6 +10,8 @@ export default function ClipItemList() {
   const selectedIndex = useClipboardStore((s) => s.selectedIndex);
   const setSelectedIndex = useClipboardStore((s) => s.setSelectedIndex);
   const isLoading = useClipboardStore((s) => s.isLoading);
+  const isMultiSelectMode = useClipboardStore((s) => s.isMultiSelectMode);
+  const editingItemId = useClipboardStore((s) => s.editingItemId);
 
   const parentRef = useRef<HTMLDivElement>(null);
 
@@ -23,6 +25,9 @@ export default function ClipItemList() {
   // 键盘导航
   const handleKeyDown = useCallback(
     async (e: KeyboardEvent) => {
+      // 编辑模式下不拦截大部分键盘事件
+      if (editingItemId) return;
+
       if (e.key === 'ArrowDown') {
         e.preventDefault();
         const next = Math.min(selectedIndex + 1, items.length - 1);
@@ -45,9 +50,27 @@ export default function ClipItemList() {
             console.error('Enter copy error:', err);
           }
         }
+      } else if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+        // Ctrl+A 全选
+        e.preventDefault();
+        useClipboardStore.getState().selectAll();
+      } else if (e.key === 'F2') {
+        // F2 进入编辑模式
+        e.preventDefault();
+        const item = items[selectedIndex];
+        if (item && ['text', 'html', 'rtf'].includes(item.item_type)) {
+          useClipboardStore.getState().setEditingItemId(item.id);
+        }
+      } else if (e.key === 'Delete') {
+        // Delete 删除选中项
+        const { selectedIds, batchDelete } = useClipboardStore.getState();
+        if (selectedIds.size > 1) {
+          e.preventDefault();
+          batchDelete();
+        }
       }
     },
-    [items, selectedIndex, setSelectedIndex, virtualizer]
+    [items, selectedIndex, setSelectedIndex, virtualizer, editingItemId]
   );
 
   useEffect(() => {
