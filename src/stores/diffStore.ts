@@ -3,60 +3,56 @@ import type { ClipItem, DiffResult } from '../types';
 import { compareItems } from '../hooks/useTauriCommand';
 
 interface DiffState {
-  leftSlot: ClipItem | null;
-  rightSlot: ClipItem | null;
+  pendingCompareItem: ClipItem | null;
   diffResult: DiffResult | null;
   isComparing: boolean;
   viewMode: 'line' | 'word';
+  compareError: string | null;
 
-  setLeftSlot: (item: ClipItem) => void;
-  setRightSlot: (item: ClipItem) => void;
-  clearSlots: () => void;
-  compare: () => Promise<void>;
+  /** 首次点击设为待比对项，再次点击直接比对并跳转 */
+  startCompare: (item: ClipItem) => Promise<void>;
+  cancelCompare: () => void;
   setViewMode: (mode: 'line' | 'word') => void;
   close: () => void;
+  clearError: () => void;
 }
 
 export const useDiffStore = create<DiffState>((set, get) => ({
-  leftSlot: null,
-  rightSlot: null,
+  pendingCompareItem: null,
   diffResult: null,
   isComparing: false,
   viewMode: 'line',
+  compareError: null,
 
-  setLeftSlot: (item: ClipItem) => {
-    set({ leftSlot: item });
-    // 两个槽位都填满时自动启动对比
-    const { rightSlot } = get();
-    if (rightSlot) {
-      get().compare();
+  startCompare: async (item: ClipItem) => {
+    const { pendingCompareItem } = get();
+
+    // 没有待比对项 → 设为待比对
+    if (!pendingCompareItem) {
+      set({ pendingCompareItem: item, compareError: null });
+      return;
     }
-  },
 
-  setRightSlot: (item: ClipItem) => {
-    set({ rightSlot: item });
-    const { leftSlot } = get();
-    if (leftSlot) {
-      get().compare();
+    // 点击的是同一个条目 → 取消
+    if (pendingCompareItem.id === item.id) {
+      set({ pendingCompareItem: null });
+      return;
     }
-  },
 
-  clearSlots: () => {
-    set({ leftSlot: null, rightSlot: null, diffResult: null });
-  },
-
-  compare: async () => {
-    const { leftSlot, rightSlot } = get();
-    if (!leftSlot || !rightSlot) return;
-
-    set({ isComparing: true });
+    // 两个条目都已选择 → 开始比对
+    set({ isComparing: true, pendingCompareItem: null, compareError: null });
     try {
-      const result = await compareItems(leftSlot.id, rightSlot.id);
+      const result = await compareItems(pendingCompareItem.id, item.id);
       set({ diffResult: result, isComparing: false });
     } catch (err) {
       console.error('compare error:', err);
-      set({ isComparing: false });
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ isComparing: false, compareError: msg || '对比失败，请重试' });
     }
+  },
+
+  cancelCompare: () => {
+    set({ pendingCompareItem: null, compareError: null });
   },
 
   setViewMode: (mode: 'line' | 'word') => {
@@ -65,10 +61,14 @@ export const useDiffStore = create<DiffState>((set, get) => ({
 
   close: () => {
     set({
-      leftSlot: null,
-      rightSlot: null,
+      pendingCompareItem: null,
       diffResult: null,
       isComparing: false,
+      compareError: null,
     });
+  },
+
+  clearError: () => {
+    set({ compareError: null });
   },
 }));

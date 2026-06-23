@@ -37,17 +37,21 @@ pub async fn start_drag(
 
     match item.item_type.as_str() {
         "image" => {
-            // 原图路径：images/originals/{id}.png
-            let original_path = images_dir
-                .join("originals")
-                .join(format!("{}.png", id))
-                .to_string_lossy()
-                .to_string();
+            // 原图路径：直接使用 item.content（基于 hash 的正确绝对路径）
+            let original_path = item.content.clone();
 
-            // 缩略图路径：images/thumbnails/{id}_thumb.webp
-            let thumb_path = images_dir
+            let path = std::path::Path::new(&original_path);
+            let parent = path.parent().unwrap_or(std::path::Path::new(""));
+
+            // 缩略图路径：images/thumbnails/{hash}_thumb.webp
+            let thumb_path = parent
+                .parent()
+                .unwrap_or(&images_dir)
                 .join("thumbnails")
-                .join(format!("{}_thumb.webp", id));
+                .join(format!(
+                    "{}_thumb.webp",
+                    path.file_stem().unwrap_or_default().to_string_lossy()
+                ));
             let thumbnail_path = if thumb_path.exists() {
                 Some(thumb_path.to_string_lossy().to_string())
             } else {

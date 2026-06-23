@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useTagStore } from '../stores/tagStore';
 import type { Tag } from '../types';
+import { CloseIcon } from '../utils/icons';
 
 const PRESET_COLORS = [
   '#FF6B6B', '#FFB84D', '#FFD93D', '#6BCB77',
@@ -325,9 +326,9 @@ export default function TagManager() {
           </div>
           <button
             onClick={() => setColorPickerFor(null)}
-            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600 text-xs"
+            className="absolute top-2 right-2 text-gray-400 hover:text-gray-600"
           >
-            ✕
+            <CloseIcon className="w-3 h-3" />
           </button>
         </div>
       )}

@@ -87,6 +87,10 @@ export const useClipboardStore = create<ClipboardState>((set, get) => ({
       else if (typeFilter === 'image') type_filter = 'image';
       else if (typeFilter === 'files') type_filter = 'files';
       else if (typeFilter === 'code') type_filter = 'code';
+      else if (typeFilter === 'html') type_filter = 'html';
+      else if (typeFilter === 'rtf') type_filter = 'rtf';
+      else if (typeFilter === 'document') type_filter = 'document';
+      else if (typeFilter === 'csv') type_filter = 'csv';
 
       const result = await getItems({
         page,

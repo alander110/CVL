@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { WarningIcon } from '../../utils/icons';
 import {
   getAppInfo,
   exportItems,
@@ -50,7 +51,7 @@ function ActionButton({
         ${loading || disabled ? 'opacity-50 cursor-not-allowed' : ''}
         ${variant === 'danger'
           ? 'bg-red-500/15 border border-red-500/30 text-red-400 hover:bg-red-500/25 hover:border-red-400/50'
-          : 'bg-white/10 border border-white/15 text-white/80 hover:bg-white/15 hover:border-white/25'}`}
+          : 'bg-black/[0.06] dark:bg-white/10 border border-black/15 dark:border-white/15 text-gray-700 dark:text-white/80 hover:bg-black/[0.08] dark:hover:bg-white/15 hover:border-black/25 dark:hover:border-white/25'}`}
     >
       {loading && <span className="animate-spin">⟳</span>}
       {label}
@@ -60,7 +61,7 @@ function ActionButton({
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 mt-6 first:mt-0">
+    <h2 className="text-gray-400 dark:text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 mt-6 first:mt-0">
       {children}
     </h2>
   );
@@ -208,34 +209,34 @@ export default function DataSettings() {
       )}
 
       <SectionTitle>数据库信息</SectionTitle>
-      <div className="bg-white/5 rounded-xl px-4 py-3 mb-6 text-sm space-y-2">
+      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl px-4 py-3 mb-6 text-sm space-y-2">
         {loadingInfo ? (
-          <p className="text-white/40">加载中...</p>
+          <p className="text-gray-400 dark:text-white/40">加载中...</p>
         ) : info ? (
           <>
             <div className="flex justify-between">
-              <span className="text-white/50">数据库路径</span>
-              <span className="font-mono text-white/70 text-xs max-w-[280px] truncate text-right" title={info.db_path}>
+              <span className="text-gray-400 dark:text-white/50">数据库路径</span>
+              <span className="font-mono text-gray-600 dark:text-white/70 text-xs max-w-[280px] truncate text-right" title={info.db_path}>
                 {info.db_path}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/50">数据库大小</span>
-              <span className="text-white/80">{formatBytes(info.db_size_bytes)}</span>
+              <span className="text-gray-400 dark:text-white/50">数据库大小</span>
+              <span className="text-gray-700 dark:text-white/80">{formatBytes(info.db_size_bytes)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/50">图片目录</span>
-              <span className="font-mono text-white/70 text-xs max-w-[280px] truncate text-right" title={info.images_path}>
+              <span className="text-gray-400 dark:text-white/50">图片目录</span>
+              <span className="font-mono text-gray-600 dark:text-white/70 text-xs max-w-[280px] truncate text-right" title={info.images_path}>
                 {info.images_path}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-white/50">总条目数</span>
-              <span className="text-white/80">{info.total_items.toLocaleString()} 条</span>
+              <span className="text-gray-400 dark:text-white/50">总条目数</span>
+              <span className="text-gray-700 dark:text-white/80">{info.total_items.toLocaleString()} 条</span>
             </div>
           </>
         ) : (
-          <p className="text-white/40">无法获取信息</p>
+          <p className="text-gray-400 dark:text-white/40">无法获取信息</p>
         )}
       </div>
 
@@ -290,7 +291,7 @@ export default function DataSettings() {
       <SectionTitle>危险操作</SectionTitle>
       <div className="bg-red-500/8 border border-red-500/20 rounded-xl p-4">
         <p className="text-red-300/80 text-sm mb-3">
-          ⚠ 重置后所有数据将永久删除，无法恢复。请确保已备份。
+          <WarningIcon className="w-4 h-4 inline-block align-text-bottom mr-1" />重置后所有数据将永久删除，无法恢复。请确保已备份。
         </p>
         {resetCountdown > 0 ? (
           <button

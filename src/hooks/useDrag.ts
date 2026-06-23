@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import type { ClipItem } from '../types';
 
@@ -19,7 +19,6 @@ export interface DragData {
 
 interface UseDragOptions {
   item: ClipItem;
-  threshold?: number;
 }
 
 // ─── 后端调用 ──────────────────────────────────────────────────────────────────
@@ -31,10 +30,8 @@ async function fetchDragData(id: string): Promise<DragData> {
 // ─── Hook ──────────────────────────────────────────────────────────────────────
 
 export function useDrag(options: UseDragOptions) {
-  const { item, threshold = 5 } = options;
+  const { item } = options;
 
-  const startRef = useRef<{ x: number; y: number } | null>(null);
-  const isDraggingRef = useRef(false);
   const [ghost, setGhost] = useState<DragGhostState>({
     visible: false,
     x: 0,
@@ -42,57 +39,19 @@ export function useDrag(options: UseDragOptions) {
     item: null,
   });
 
-  // ── 鼠标按下：记录起点 ────────────────────────────────────────────────────
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      // 仅响应左键
-      if (e.button !== 0) return;
-      // 不拦截按钮等交互元素
-      if ((e.target as HTMLElement).closest('button, a, input')) return;
-
-      startRef.current = { x: e.clientX, y: e.clientY };
-      isDraggingRef.current = false;
-    },
-    [],
-  );
-
-  // ── 鼠标移动：检测拖拽意图 ────────────────────────────────────────────────
-  const onMouseMove = useCallback(
-    (e: React.MouseEvent) => {
-      const start = startRef.current;
-      if (!start) return;
-
-      const dx = e.clientX - start.x;
-      const dy = e.clientY - start.y;
-
-      if (!isDraggingRef.current && Math.sqrt(dx * dx + dy * dy) > threshold) {
-        isDraggingRef.current = true;
-      }
-
-      if (isDraggingRef.current) {
-        setGhost((prev) => ({
-          ...prev,
-          visible: true,
-          x: e.clientX,
-          y: e.clientY,
-          item,
-        }));
-      }
-    },
-    [item, threshold],
-  );
-
-  // ── 鼠标释放 / 拖拽结束 ──────────────────────────────────────────────────
-  const onMouseUp = useCallback(() => {
-    startRef.current = null;
-    isDraggingRef.current = false;
-    setGhost((prev) => ({ ...prev, visible: false, item: null }));
-  }, []);
-
-  // ── HTML5 dragstart：设置 DataTransfer ────────────────────────────────────
+  // ── HTML5 dragstart：启动拖拽 & 设置 DataTransfer ───────────────────────────
   const onDragStart = useCallback(
     async (e: React.DragEvent) => {
-      // 设置自定义拖拽图像（隐藏默认）
+      // 不拦截按钮等交互元素
+      if ((e.target as HTMLElement).closest('button, a, input, textarea')) {
+        e.preventDefault();
+        return;
+      }
+
+      // 显示自定义拖拽幽灵
+      setGhost({ visible: true, x: e.clientX, y: e.clientY, item });
+
+      // 隐藏浏览器默认拖拽图像
       const img = new Image();
       img.src =
         'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -148,10 +107,21 @@ export function useDrag(options: UseDragOptions) {
     [item],
   );
 
+  // ── drag：拖拽过程中持续更新幽灵位置 ─────────────────────────────────────
+  const onDrag = useCallback(
+    (e: React.DragEvent) => {
+      setGhost((prev) => ({
+        ...prev,
+        x: e.clientX,
+        y: e.clientY,
+      }));
+    },
+    [],
+  );
+
+  // ── dragend：拖拽结束 ────────────────────────────────────────────────────────
   const onDragEnd = useCallback(() => {
-    startRef.current = null;
-    isDraggingRef.current = false;
-    setGhost((prev) => ({ ...prev, visible: false, item: null }));
+    setGhost({ visible: false, x: 0, y: 0, item: null });
   }, []);
 
   return {
@@ -159,10 +129,8 @@ export function useDrag(options: UseDragOptions) {
     ghost,
     /** 绑定到拖拽容器的 props */
     dragProps: {
-      onMouseDown,
-      onMouseMove,
-      onMouseUp,
       onDragStart,
+      onDrag,
       onDragEnd,
       draggable: true as const,
     },

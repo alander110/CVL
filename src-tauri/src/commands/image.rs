@@ -1,4 +1,5 @@
 use serde::{Deserialize, Serialize};
+use base64::Engine;
 use tauri::State;
 
 use crate::commands::AppState;
@@ -12,6 +13,8 @@ pub struct ImageData {
     pub original_path: String,
     /// 缩略图绝对路径
     pub thumbnail_path: Option<String>,
+    /// 缩略图 base64 data URL（直接可用于 <img> src）
+    pub thumbnail_data_url: Option<String>,
     /// 宽度（px）
     pub width: u32,
     /// 高度（px）
@@ -29,6 +32,8 @@ struct ImageMetadataJson {
     height: Option<u32>,
     format: Option<String>,
     size: Option<u64>,
+    /// 缩略图相对路径，如 "thumbnails/{hash}_thumb.webp"
+    thumbnail: Option<String>,
 }
 
 // ─── 命令 ──────────────────────────────────────────────────────────────────────
@@ -51,30 +56,37 @@ pub async fn get_image_data(
 
     let images_dir = crate::db::Database::images_dir();
 
-    // 原图路径
-    let original_path = images_dir
-        .join("originals")
-        .join(format!("{}.png", id));
-    if !original_path.exists() {
-        return Err(format!("原图文件不存在: {}", original_path.display()));
-    }
-
-    // 缩略图路径
-    let thumb_path = images_dir
-        .join("thumbnails")
-        .join(format!("{}_thumb.webp", id));
-    let thumbnail_path = if thumb_path.exists() {
-        Some(thumb_path.to_string_lossy().to_string())
-    } else {
-        None
-    };
-
-    // 从 metadata JSON 解析图片信息
+    // 从 metadata JSON 解析图片信息（含缩略图相对路径）
     let meta: ImageMetadataJson = serde_json::from_str(&item.metadata).unwrap_or(ImageMetadataJson {
         width: None,
         height: None,
         format: None,
         size: None,
+        thumbnail: None,
+    });
+
+    // 原图路径：直接使用 item.content（它存储的是基于 hash 的正确绝对路径）
+    let original_path = std::path::PathBuf::from(&item.content);
+    if !original_path.exists() {
+        return Err(format!("原图文件不存在: {}", original_path.display()));
+    }
+
+    // 缩略图路径：从 metadata 中读取 thumbnail 相对路径 + images_dir
+    let thumbnail_path = meta.thumbnail.as_ref().and_then(|rel| {
+        let abs = images_dir.join(rel);
+        if abs.exists() {
+            Some(abs.to_string_lossy().to_string())
+        } else {
+            None
+        }
+    });
+
+    // 缩略图数据：读取文件并编码为 base64 data URL
+    let thumbnail_data_url = thumbnail_path.as_ref().and_then(|path| {
+        std::fs::read(path).ok().map(|bytes| {
+            let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+            format!("data:image/webp;base64,{}", b64)
+        })
     });
 
     // 如果 metadata 中没有宽高，尝试从文件读取
@@ -101,6 +113,7 @@ pub async fn get_image_data(
     Ok(ImageData {
         original_path: original_path.to_string_lossy().to_string(),
         thumbnail_path,
+        thumbnail_data_url,
         width,
         height,
         format,
@@ -128,11 +141,8 @@ pub async fn convert_image(
         return Err("该条目不是图片类型".to_string());
     }
 
-    let images_dir = crate::db::Database::images_dir();
-    let original_path = images_dir
-        .join("originals")
-        .join(format!("{}.png", id));
-
+    // 原图路径：直接使用 item.content（它存储的是基于 hash 的正确绝对路径）
+    let original_path = std::path::PathBuf::from(&item.content);
     if !original_path.exists() {
         return Err(format!("原图文件不存在: {}", original_path.display()));
     }
@@ -179,4 +189,25 @@ fn read_image_dimensions(path: &std::path::Path) -> Option<(u32, u32, String)> {
         img.height(),
         format.unwrap_or_else(|| "unknown".to_string()),
     ))
+}
+
+// ─── 图片文件读取 ───────────────────────────────────────────────────────────────
+
+/// 读取图片文件并返回 base64 data URL，供前端直接用作 <img> src
+#[tauri::command]
+pub async fn read_image_file(path: String) -> Result<String, String> {
+    let bytes = std::fs::read(&path).map_err(|e| format!("读取文件失败: {}", e))?;
+    let mime = if path.ends_with(".png") {
+        "image/png"
+    } else if path.ends_with(".jpg") || path.ends_with(".jpeg") {
+        "image/jpeg"
+    } else if path.ends_with(".webp") {
+        "image/webp"
+    } else if path.ends_with(".gif") {
+        "image/gif"
+    } else {
+        "image/png"
+    };
+    let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+    Ok(format!("data:{};base64,{}", mime, b64))
 }

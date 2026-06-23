@@ -44,7 +44,7 @@ export interface DbStats {
   db_size_bytes: number;
 }
 
-export type TypeFilter = 'all' | 'text' | 'image' | 'files' | 'code' | 'favorite';
+export type TypeFilter = 'all' | 'text' | 'image' | 'files' | 'code' | 'favorite' | 'html' | 'rtf' | 'document' | 'csv';
 
 export interface Tag {
   id: string;
@@ -89,6 +89,7 @@ export interface DiffResult {
 export interface ImageData {
   original_path: string;
   thumbnail_path: string | null;
+  thumbnail_data_url: string | null;
   width: number;
   height: number;
   format: string;

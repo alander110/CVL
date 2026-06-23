@@ -1,5 +1,6 @@
 import { useClipboardStore } from '../stores/clipboardStore';
 import { formatFileSize } from '../utils/format';
+import { TrashIcon } from '../utils/icons';
 
 export default function StatusBar() {
   const total = useClipboardStore((s) => s.total);
@@ -30,7 +31,7 @@ export default function StatusBar() {
           className="flex items-center gap-0.5 opacity-60 hover:opacity-100 transition-opacity"
           title="回收站"
         >
-          <span className="text-[10px]">🗑️</span>
+          <TrashIcon className="size-3" />
           <span>回收站</span>
         </button>
         <span className="opacity-40">|</span>

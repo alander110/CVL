@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { invoke } from '@tauri-apps/api/core';
 import { formatFileSize } from '../utils/format';
 
 // ─── 类型 ──────────────────────────────────────────────────────────────────────
@@ -47,9 +47,15 @@ export default function ImagePreview({
   const [rotation, setRotation] = useState(0);
   const [visible, setVisible] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const imageUrl = convertFileSrc(imagePath);
+  // 加载图片为 data URL
+  useEffect(() => {
+    invoke<string>('read_image_file', { path: imagePath })
+      .then(setImageUrl)
+      .catch(() => {});
+  }, [imagePath]);
 
   // ── 淡入 ──────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -124,23 +130,27 @@ export default function ImagePreview({
       onWheel={handleWheel}
     >
       {/* 图片 */}
-      <img
-        src={imageUrl}
-        alt="预览"
-        draggable={false}
-        style={{
-          maxWidth: imgMaxW,
-          maxHeight: imgMaxH,
-          transform: `rotate(${rotation}deg) scale(${zoom})`,
-          transition: 'transform 0.15s ease',
-          objectFit: 'contain',
-          userSelect: 'none',
-        }}
-        className="shadow-2xl"
-        onError={(e) => {
-          (e.target as HTMLImageElement).alt = '图片加载失败';
-        }}
-      />
+      {imageUrl ? (
+        <img
+          src={imageUrl}
+          alt="预览"
+          draggable={false}
+          style={{
+            maxWidth: imgMaxW,
+            maxHeight: imgMaxH,
+            transform: `rotate(${rotation}deg) scale(${zoom})`,
+            transition: 'transform 0.15s ease',
+            objectFit: 'contain',
+            userSelect: 'none',
+          }}
+          className="shadow-2xl"
+          onError={(e) => {
+            (e.target as HTMLImageElement).alt = '图片加载失败';
+          }}
+        />
+      ) : (
+        <div className="text-white/60 text-sm">图片加载中...</div>
+      )}
 
       {/* 信息面板 */}
       <div

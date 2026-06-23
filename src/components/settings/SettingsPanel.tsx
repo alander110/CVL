@@ -8,18 +8,19 @@ import ShortcutSettings from './ShortcutSettings';
 import PrivacySettings from './PrivacySettings';
 import DataSettings from './DataSettings';
 import AboutSection from './AboutSection';
+import { GearIcon, PaletteIcon, LockIcon, DrawerIcon, InfoIcon, CloseIcon } from '../../utils/icons';
 
 // ── 导航项定义 ────────────────────────────────────────────────────────────────
 
 type NavKey = 'general' | 'appearance' | 'shortcuts' | 'privacy' | 'data' | 'about';
 
-const NAV_ITEMS: { key: NavKey; label: string; icon: string }[] = [
-  { key: 'general',    label: '通用',     icon: '⚙️' },
-  { key: 'appearance', label: '外观',     icon: '🎨' },
-  { key: 'shortcuts',  label: '快捷键',   icon: '⌨️' },
-  { key: 'privacy',    label: '隐私',     icon: '🔒' },
-  { key: 'data',       label: '数据管理', icon: '🗄️' },
-  { key: 'about',      label: '关于',     icon: 'ℹ️' },
+const NAV_ITEMS: { key: NavKey; label: string; icon: React.ReactNode }[] = [
+  { key: 'general',    label: '通用',     icon: <GearIcon className="size-3.5" /> },
+  { key: 'appearance', label: '外观',     icon: <PaletteIcon className="size-3.5" /> },
+  { key: 'shortcuts',  label: '快捷键',   icon: <span className="text-xs">⌨</span> },
+  { key: 'privacy',    label: '隐私',     icon: <LockIcon className="size-3.5" /> },
+  { key: 'data',       label: '数据',     icon: <DrawerIcon className="size-3.5" /> },
+  { key: 'about',      label: '关于',     icon: <InfoIcon className="size-3.5" /> },
 ];
 
 // ── 组件 ──────────────────────────────────────────────────────────────────────
@@ -59,62 +60,58 @@ export default function SettingsPanel() {
       {/* 设置面板 */}
       <div
         className={`fixed inset-0 z-50 flex flex-col
-          bg-[#1a1a2e]/95 dark:bg-[#0f0f1a]/95
-          backdrop-blur-2xl
+          bg-white/90 dark:bg-[#1e1e1e]/90
+          backdrop-blur-[40px] saturate-[1.8]
           transition-transform duration-200 ease-out
           ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
       >
         {/* 顶部标题栏 */}
-        <div className="flex items-center justify-between px-6 py-4
-                        border-b border-white/10 shrink-0
-                        bg-white/5">
-          <div className="flex items-center gap-3">
-            <span className="text-xl">⚙️</span>
-            <h1 className="text-white font-semibold text-lg tracking-wide">设置</h1>
-          </div>
+        <div className="flex items-center justify-between px-4 py-3 shrink-0
+                        border-b border-black/8 dark:border-white/10">
+          <h1 className="text-gray-800 dark:text-white font-semibold text-base tracking-wide">
+            设置
+          </h1>
           <button
             onClick={toggleSettings}
-            className="w-8 h-8 flex items-center justify-center rounded-lg
-                       text-white/60 hover:text-white hover:bg-white/10
-                       transition-colors text-lg"
+            className="w-7 h-7 flex items-center justify-center rounded-lg
+                       text-gray-400 dark:text-white/50 hover:text-gray-700 dark:hover:text-white
+                       hover:bg-black/8 dark:hover:bg-white/10 transition-colors"
             title="关闭 (Esc)"
           >
-            ✕
+            <CloseIcon className="size-4" />
           </button>
         </div>
 
-        {/* 主体：左侧导航 + 右侧内容 */}
-        <div className="flex flex-1 min-h-0">
-          {/* 左侧导航 */}
-          <nav className="w-48 shrink-0 border-r border-white/10
-                          bg-white/3 py-3 flex flex-col gap-0.5 px-2 overflow-y-auto">
+        {/* 顶部标签导航 */}
+        <div className="shrink-0 border-b border-black/8 dark:border-white/10 px-2">
+          <div className="flex gap-1 overflow-x-auto py-1.5 scrollbar-none">
             {NAV_ITEMS.map((item) => (
               <button
                 key={item.key}
                 onClick={() => setActiveNav(item.key)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm
-                            transition-colors text-left w-full
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
+                            transition-colors whitespace-nowrap shrink-0
                             ${activeNav === item.key
-                              ? 'bg-blue-500/20 text-blue-300 font-medium'
-                              : 'text-white/60 hover:text-white/90 hover:bg-white/8'
+                              ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400'
+                              : 'text-gray-500 dark:text-white/50 hover:text-gray-700 dark:hover:text-white/80 hover:bg-black/5 dark:hover:bg-white/8'
                             }`}
               >
-                <span className="text-base leading-none">{item.icon}</span>
+                <span className="flex items-center">{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             ))}
-          </nav>
+          </div>
+        </div>
 
-          {/* 右侧内容区 */}
-          <div className="flex-1 overflow-y-auto">
-            <div className="max-w-2xl mx-auto px-8 py-6">
-              {activeNav === 'general'    && <GeneralSettings />}
-              {activeNav === 'appearance' && <AppearanceSettings />}
-              {activeNav === 'shortcuts'  && <ShortcutSettings />}
-              {activeNav === 'privacy'    && <PrivacySettings />}
-              {activeNav === 'data'       && <DataSettings />}
-              {activeNav === 'about'      && <AboutSection />}
-            </div>
+        {/* 内容区 */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="px-5 py-4">
+            {activeNav === 'general'    && <GeneralSettings />}
+            {activeNav === 'appearance' && <AppearanceSettings />}
+            {activeNav === 'shortcuts'  && <ShortcutSettings />}
+            {activeNav === 'privacy'    && <PrivacySettings />}
+            {activeNav === 'data'       && <DataSettings />}
+            {activeNav === 'about'      && <AboutSection />}
           </div>
         </div>
       </div>

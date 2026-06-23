@@ -1,5 +1,6 @@
 import { useRef, useCallback } from 'react';
 import { useClipboardStore } from '../stores/clipboardStore';
+import { CloseIcon } from '../utils/icons';
 
 export default function SearchBar() {
   const searchQuery = useClipboardStore((s) => s.searchQuery);
@@ -79,9 +80,9 @@ export default function SearchBar() {
             onClick={handleClear}
             className="shrink-0 w-4 h-4 flex items-center justify-center rounded-full
                        text-gray-400 hover:text-gray-600 dark:hover:text-gray-200
-                       hover:bg-black/10 dark:hover:bg-white/10 transition-colors text-xs"
+                       hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
           >
-            ✕
+            <CloseIcon className="w-3.5 h-3.5" />
           </button>
         )}
       </div>

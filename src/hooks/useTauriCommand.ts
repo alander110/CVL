@@ -87,7 +87,7 @@ export async function getItemsByTags(
 // ── 对比相关 ────────────────────────────────────────────────────────────────────
 
 export async function compareItems(itemId1: string, itemId2: string): Promise<DiffResult> {
-  return invoke<DiffResult>('compare_items', { item_id_1: itemId1, item_id_2: itemId2 });
+  return invoke<DiffResult>('compare_items', { itemId1, itemId2 });
 }
 
 export async function getDiffHistory(): Promise<Array<{

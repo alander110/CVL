@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClipItem } from '../types';
 import { formatRelativeTime, formatFileSize, getTypeLabel, getTypeIcon } from '../utils/format';
 import { copyToClipboard, deleteItem, toggleFavorite, togglePin } from '../hooks/useTauriCommand';
+import { invoke } from '@tauri-apps/api/core';
+import type { ImageData } from '../types';
 import { useClipboardStore } from '../stores/clipboardStore';
 import { useTagStore } from '../stores/tagStore';
 import { useDiffStore } from '../stores/diffStore';
@@ -13,11 +15,29 @@ import TagSelector from './TagSelector';
 import CodePreview from './CodePreview';
 import ImagePreview from './ImagePreview';
 import DragGhost from './DragGhost';
+import { ClipboardIcon, TrashIcon, StarIcon, TagIcon, PinIcon } from '../utils/icons';
 
 interface ClipItemCardProps {
   item: ClipItem;
   isSelected: boolean;
   index: number;
+}
+
+// ─── 类型颜色映射 ──────────────────────────────────────────────────────────
+
+function getTypeColor(type: string, subtype: string): string {
+  if (type === 'text') {
+    if (subtype === 'code') return '#6366f1'; // indigo
+    if (subtype === 'url') return '#06b6d4';  // cyan
+    return '#3b82f6'; // blue
+  }
+  if (type === 'html') return '#8b5cf6';  // violet
+  if (type === 'rtf') return '#f97316';   // orange
+  if (type === 'image') return '#22c55e'; // green
+  if (type === 'files') return '#f59e0b'; // amber
+  if (type === 'csv') return '#14b8a6';   // teal
+  if (type === 'document') return '#6b7280'; // gray
+  return '#9ca3af';
 }
 
 // ─── 标签药丸子组件 ─────────────────────────────────────────────────────────────
@@ -49,12 +69,13 @@ function ImageThumbnail({ itemId }: { itemId: string }) {
   const [thumbUrl, setThumbUrl] = useState<string | null>(null);
 
   useEffect(() => {
-    // 动态导入 convertFileSrc 并加载缩略图
-    import('@tauri-apps/api/core').then(({ convertFileSrc }) => {
-      // 缩略图路径约定：images/thumbnails/{id}_thumb.webp
-      const thumbPath = `thumbnails/${itemId}_thumb.webp`;
-      setThumbUrl(convertFileSrc(thumbPath));
-    }).catch(() => {});
+    invoke<ImageData>('get_image_data', { id: itemId })
+      .then((data) => {
+        if (data.thumbnail_data_url) {
+          setThumbUrl(data.thumbnail_data_url);
+        }
+      })
+      .catch(() => {});
   }, [itemId]);
 
   if (!thumbUrl) return null;
@@ -91,9 +112,8 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
   const tagButtonRef = useRef<HTMLButtonElement>(null);
   const itemTags = itemTagsMap[item.id] || [];
 
-  // 对比相关
-  const setLeftSlot = useDiffStore((s) => s.setLeftSlot);
-  const setRightSlot = useDiffStore((s) => s.setRightSlot);
+  // 对比
+  const startCompare = useDiffStore((s) => s.startCompare);
 
   // 拖拽 Hook
   const { ghost, dragProps } = useDrag({ item });
@@ -111,6 +131,7 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
   const isEditableType = ['text', 'html', 'rtf'].includes(item.item_type);
   const isCode = item.item_type === 'text' && item.subtype === 'code';
   const isImage = item.item_type === 'image';
+  const typeColor = getTypeColor(item.item_type, item.subtype);
 
   // 加载条目标签
   useEffect(() => {
@@ -181,16 +202,11 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
     }
   }, [item.id, index, isMultiSelectMode, toggleSelect, setSelectedIndex]);
 
-  // 对比槽位设置
-  const handleSetLeftSlot = useCallback((e: React.MouseEvent) => {
+  // 对比
+  const handleCompare = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    setLeftSlot(item);
-  }, [item, setLeftSlot]);
-
-  const handleSetRightSlot = useCallback((e: React.MouseEvent) => {
-    e.stopPropagation();
-    setRightSlot(item);
-  }, [item, setRightSlot]);
+    startCompare(item);
+  }, [item, startCompare]);
 
   // 标签选择器切换
   const handleToggleTagSelector = useCallback((e: React.MouseEvent) => {
@@ -216,18 +232,21 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                       ? 'border-blue-500 bg-blue-50/90 dark:bg-blue-900/30 shadow-sm'
                       : 'border-black/5 dark:border-white/8 bg-white/60 dark:bg-white/5 hover:bg-white/90 dark:hover:bg-white/10 hover:border-black/10 dark:hover:border-white/15'
                     }
-                    ${item.is_pinned ? 'border-l-2 border-l-amber-400' : ''}
-                    ${isItemSelected ? 'border-l-2 border-l-blue-500' : ''}
                    `}
+        style={{
+          borderLeft: `3px solid ${
+            isItemSelected ? '#3b82f6' : item.is_pinned ? '#f59e0b' : typeColor
+          }`,
+        }}
       >
         {/* 置顶/收藏 角标 */}
         {(item.is_pinned || item.is_favorite) && (
           <div className="absolute top-1.5 right-1.5 flex gap-0.5 z-10">
             {item.is_pinned && (
-              <span className="text-amber-500 text-[10px] leading-none">📌</span>
+              <PinIcon className="size-3 text-amber-500" />
             )}
             {item.is_favorite && (
-              <span className="text-yellow-500 text-[10px] leading-none">⭐</span>
+              <StarIcon className="size-3 text-yellow-500" />
             )}
           </div>
         )}
@@ -264,13 +283,6 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
               <div className="mb-1.5">
                 {isImage ? (
                   <div>
-                    <div className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
-                      <span className="text-lg">🖼️</span>
-                      <span className="text-xs">图片内容</span>
-                      {displayText && (
-                        <span className="text-[10px] text-gray-400 truncate max-w-[120px]">{displayText}</span>
-                      )}
-                    </div>
                     {/* 图片缩略图 */}
                     <ImageThumbnail itemId={item.id} />
                   </div>
@@ -313,9 +325,11 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                 )}
 
                 {/* 类型标签 */}
-                <span className="shrink-0 px-1 py-0.5 rounded bg-black/5 dark:bg-white/8
+                <span className="inline-flex items-center gap-1 shrink-0 px-1.5 py-0.5 rounded
+                                 bg-black/5 dark:bg-white/8
                                  text-gray-500 dark:text-gray-400 font-medium">
-                  {getTypeIcon(item.item_type, item.subtype)} {getTypeLabel(item.item_type, item.subtype)}
+                  {getTypeIcon(item.item_type, item.subtype)}
+                  <span>{getTypeLabel(item.item_type, item.subtype)}</span>
                 </span>
 
                 {/* 来源应用 */}
@@ -325,13 +339,6 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                     {item.source_app}
                   </span>
                 )}
-
-                {/* 可编辑提示 */}
-                {isEditableType && !isMultiSelectMode && (
-                  <span className="shrink-0 text-[9px] text-gray-300 dark:text-gray-600">
-                    双击编辑
-                  </span>
-                )}
               </div>
             </>
           )}
@@ -339,9 +346,8 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
 
         {/* 操作按钮行（hover 时显示，编辑模式隐藏） */}
         {!isEditing && (
-          <div className={`absolute bottom-0 right-0 flex items-center gap-0.5 px-1.5 py-1
-                           opacity-0 group-hover:opacity-100 transition-opacity
-                           ${isSelected ? 'opacity-100' : ''}`}>
+          <div className="absolute bottom-0 right-0 flex items-center gap-0.5 px-1.5 py-1
+                           opacity-0 group-hover:opacity-100 transition-opacity">
             {/* 复制 */}
             <button
               onClick={handleCopy}
@@ -349,7 +355,7 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
               className="w-6 h-6 flex items-center justify-center rounded text-[10px]
                          bg-blue-500 text-white hover:bg-blue-600 transition-colors"
             >
-              📋
+              <ClipboardIcon className="size-3.5" />
             </button>
 
             {/* 标签 */}
@@ -362,31 +368,19 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                          hover:bg-purple-100 dark:hover:bg-purple-900/30 hover:text-purple-600
                          transition-colors"
             >
-              🏷️
+              <TagIcon className="size-3.5" />
             </button>
 
-            {/* 对比-左槽 */}
+            {/* 对比 */}
             <button
-              onClick={handleSetLeftSlot}
-              title="设为对比左侧"
+              onClick={handleCompare}
+              title="对比"
               className="w-6 h-6 flex items-center justify-center rounded text-[10px]
                          bg-black/5 dark:bg-white/8 text-gray-500
-                         hover:bg-red-100 dark:hover:bg-red-900/30 hover:text-red-600
+                         hover:bg-blue-100 dark:hover:bg-blue-900/30 hover:text-blue-600
                          transition-colors"
             >
-              ◀
-            </button>
-
-            {/* 对比-右槽 */}
-            <button
-              onClick={handleSetRightSlot}
-              title="设为对比右侧"
-              className="w-6 h-6 flex items-center justify-center rounded text-[10px]
-                         bg-black/5 dark:bg-white/8 text-gray-500
-                         hover:bg-green-100 dark:hover:bg-green-900/30 hover:text-green-600
-                         transition-colors"
-            >
-              ▶
+              对比
             </button>
 
             {/* 收藏 */}
@@ -400,7 +394,7 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                             : 'bg-black/5 dark:bg-white/8 text-gray-500 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 hover:text-yellow-600'
                           }`}
             >
-              ⭐
+              <StarIcon className="size-3.5" />
             </button>
 
             {/* 置顶 */}
@@ -414,7 +408,7 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                             : 'bg-black/5 dark:bg-white/8 text-gray-500 hover:bg-amber-100 dark:hover:bg-amber-900/30 hover:text-amber-600'
                           }`}
             >
-              📌
+              <PinIcon className="size-3.5" />
             </button>
 
             {/* 删除 */}
@@ -426,7 +420,7 @@ export default function ClipItemCard({ item, isSelected, index }: ClipItemCardPr
                          hover:bg-red-100 dark:hover:bg-red-900/30 hover:text-red-600
                          transition-colors"
             >
-              🗑️
+              <TrashIcon className="size-3.5" />
             </button>
           </div>
         )}

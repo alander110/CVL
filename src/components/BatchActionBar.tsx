@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useClipboardStore } from '../stores/clipboardStore';
 import { useTagStore } from '../stores/tagStore';
+import { TrashIcon, StarIcon, TagIcon, ExportIcon } from '../utils/icons';
 
 export default function BatchActionBar() {
   const selectedIds = useClipboardStore((s) => s.selectedIds);
@@ -84,7 +85,7 @@ export default function BatchActionBar() {
           className="flex items-center gap-1 px-2.5 py-1 rounded
                      bg-white/15 hover:bg-red-500/80 transition-colors"
         >
-          <span className="text-sm">🗑️</span>
+          <TrashIcon className="size-3.5" />
           <span>删除</span>
         </button>
 
@@ -93,7 +94,7 @@ export default function BatchActionBar() {
           className="flex items-center gap-1 px-2.5 py-1 rounded
                      bg-white/15 hover:bg-yellow-500/80 transition-colors"
         >
-          <span className="text-sm">⭐</span>
+          <StarIcon className="size-3.5" />
           <span>收藏</span>
         </button>
 
@@ -104,7 +105,7 @@ export default function BatchActionBar() {
             className="flex items-center gap-1 px-2.5 py-1 rounded
                        bg-white/15 hover:bg-purple-500/80 transition-colors"
           >
-            <span className="text-sm">🏷️</span>
+            <TagIcon className="size-3.5" />
             <span>标签</span>
           </button>
 
@@ -165,7 +166,7 @@ export default function BatchActionBar() {
           className="flex items-center gap-1 px-2.5 py-1 rounded
                      bg-white/15 hover:bg-green-500/80 transition-colors"
         >
-          <span className="text-sm">📤</span>
+          <ExportIcon className="size-3.5" />
           <span>导出</span>
         </button>
       </div>

@@ -1,98 +1,57 @@
 import { useDiffStore } from '../stores/diffStore';
+import { CloseIcon } from '../utils/icons';
 
-/** 对比槽位指示器 — 显示在搜索栏区域的小指示条 */
+/** 对比等待提示 — 用户选择第一个条目后显示 */
 export default function DiffSlotIndicator() {
-  const leftSlot = useDiffStore((s) => s.leftSlot);
-  const rightSlot = useDiffStore((s) => s.rightSlot);
+  const pendingCompareItem = useDiffStore((s) => s.pendingCompareItem);
   const diffResult = useDiffStore((s) => s.diffResult);
   const isComparing = useDiffStore((s) => s.isComparing);
-  const clearSlots = useDiffStore((s) => s.clearSlots);
-  const close = useDiffStore((s) => s.close);
+  const compareError = useDiffStore((s) => s.compareError);
+  const cancelCompare = useDiffStore((s) => s.cancelCompare);
+  const clearError = useDiffStore((s) => s.clearError);
 
-  // 没有任何槽位被选中且不在对比中，不显示
-  if (!leftSlot && !rightSlot && !diffResult && !isComparing) return null;
+  // 对比结果或对比中 → 不显示（DiffViewer 会覆盖）
+  if (diffResult || isComparing) return null;
 
-  // 对比结果已显示时，显示最小指示器
-  if (diffResult || isComparing) {
+  // 显示错误信息
+  if (compareError) {
     return (
-      <div className="flex items-center gap-1.5 px-3 py-1 mx-3 mb-1 rounded-md
-                      bg-blue-50 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-700/30
-                      text-[11px] text-blue-600 dark:text-blue-400">
-        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-        </svg>
-        <span>{isComparing ? '对比中...' : '对比中'}</span>
+      <div className="flex items-center gap-2 px-3 py-1.5 mx-3 mb-1 rounded-md
+                      bg-red-50 dark:bg-red-900/20 border border-red-200/50 dark:border-red-700/30
+                      text-[11px] text-red-600 dark:text-red-400">
+        <span className="flex-1 truncate">
+          {compareError}
+        </span>
         <button
-          onClick={close}
-          className="ml-auto text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
+          onClick={clearError}
+          className="shrink-0 text-red-400 hover:text-red-600 dark:hover:text-red-300 transition-colors"
+          title="关闭"
         >
-          ✕
+          <CloseIcon className="w-3 h-3" />
         </button>
       </div>
     );
   }
 
-  return (
-    <div className="flex items-center gap-2 px-3 py-1.5 mx-3 mb-1 rounded-md
-                    bg-gray-50 dark:bg-gray-800/40 border border-black/5 dark:border-white/5">
-      {/* 左侧槽位 */}
-      <button
-        onClick={() => {
-          if (leftSlot) {
-            clearSlots();
-          }
-        }}
-        className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] transition-colors ${
-          leftSlot
-            ? 'bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-900/50'
-            : 'bg-gray-100 dark:bg-gray-700/50 text-gray-400 dark:text-gray-500'
-        }`}
-      >
-        <span className="text-xs">{leftSlot ? '●' : '○'}</span>
-        <span>左侧</span>
-        {leftSlot && (
-          <span className="max-w-[80px] truncate text-[10px] opacity-70">
-            {leftSlot.preview.slice(0, 20)}
-          </span>
-        )}
-      </button>
-
-      {/* 连接符 */}
-      <svg className="w-3 h-3 text-gray-300 dark:text-gray-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
-      </svg>
-
-      {/* 右侧槽位 */}
-      <button
-        onClick={() => {
-          if (rightSlot) {
-            clearSlots();
-          }
-        }}
-        className={`flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] transition-colors ${
-          rightSlot
-            ? 'bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400 hover:bg-green-200 dark:hover:bg-green-900/50'
-            : 'bg-gray-100 dark:bg-gray-700/50 text-gray-400 dark:text-gray-500'
-        }`}
-      >
-        <span className="text-xs">{rightSlot ? '●' : '○'}</span>
-        <span>右侧</span>
-        {rightSlot && (
-          <span className="max-w-[80px] truncate text-[10px] opacity-70">
-            {rightSlot.preview.slice(0, 20)}
-          </span>
-        )}
-      </button>
-
-      {/* 清除按钮 */}
-      {(leftSlot || rightSlot) && (
+  // 有待比对条目 → 提示用户选择第二个
+  if (pendingCompareItem) {
+    return (
+      <div className="flex items-center gap-2 px-3 py-1.5 mx-3 mb-1 rounded-md
+                      bg-blue-50 dark:bg-blue-900/20 border border-blue-200/50 dark:border-blue-700/30
+                      text-[11px] text-blue-600 dark:text-blue-400">
+        <span className="flex-1 truncate">
+          已选择「{pendingCompareItem.preview.slice(0, 30)}」，请选择另一个条目进行对比
+        </span>
         <button
-          onClick={clearSlots}
-          className="ml-auto text-[10px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+          onClick={cancelCompare}
+          className="shrink-0 text-blue-400 hover:text-blue-600 dark:hover:text-blue-300 transition-colors"
+          title="取消"
         >
-          清除
+          <CloseIcon className="w-3 h-3" />
         </button>
-      )}
-    </div>
-  );
+      </div>
+    );
+  }
+
+  return null;
 }

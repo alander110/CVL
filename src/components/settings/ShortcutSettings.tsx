@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { CloseIcon, WarningIcon } from '../../utils/icons';
 
 // ── 快捷键定义 ────────────────────────────────────────────────────────────────
 
@@ -106,12 +107,12 @@ function ShortcutRow({
   const display = value || '未设置';
 
   return (
-    <div className="flex items-center justify-between py-3 border-b border-white/8 last:border-0">
+    <div className="flex items-center justify-between py-3 border-b border-black/8 dark:border-white/8 last:border-0">
       <div className="flex-1">
-        <div className="text-white/90 text-sm">{def.label}</div>
+        <div className="text-gray-700 dark:text-white/90 text-sm">{def.label}</div>
         {conflict && (
           <div className="text-red-400 text-xs mt-0.5">
-            ⚠ 与「{conflict}」冲突
+            <WarningIcon className="w-3 h-3 inline-block align-text-bottom" /> 与「{conflict}」冲突
           </div>
         )}
       </div>
@@ -122,19 +123,19 @@ function ShortcutRow({
             ${recording
               ? 'bg-blue-500/20 border border-blue-400/60 text-blue-300 animate-pulse'
               : value
-                ? 'bg-white/10 border border-white/20 text-white/80 hover:border-blue-400/40'
-                : 'bg-white/5 border border-white/10 text-white/40 hover:border-blue-400/40 hover:text-white/60'}`}
+                ? 'bg-black/[0.06] dark:bg-white/10 border border-black/15 dark:border-white/20 text-gray-700 dark:text-white/80 hover:border-blue-400/40'
+                : 'bg-black/[0.03] dark:bg-white/5 border border-black/10 dark:border-white/10 text-gray-400 dark:text-white/40 hover:border-blue-400/40 hover:text-gray-600 dark:hover:text-white/60'}`}
         >
           {recording ? '按下快捷键...' : display}
         </button>
         {value && !recording && (
           <button
             onClick={() => { onSave(def.key, ''); setConflict(null); }}
-            className="w-6 h-6 flex items-center justify-center rounded text-white/30 hover:text-red-400
-                       hover:bg-red-500/10 transition-colors text-xs"
+            className="w-6 h-6 flex items-center justify-center rounded text-gray-300 dark:text-white/30 hover:text-red-400
+                       hover:bg-red-500/10 transition-colors"
             title="清除"
           >
-            ✕
+            <CloseIcon className="w-4 h-4" />
           </button>
         )}
       </div>
@@ -159,11 +160,11 @@ export default function ShortcutSettings() {
 
   return (
     <div>
-      <p className="text-white/40 text-xs mb-4">
+      <p className="text-gray-400 dark:text-white/40 text-xs mb-4">
         点击按钮后按下所需按键组合即可录制，按 Esc 取消
       </p>
 
-      <div className="bg-white/5 rounded-xl px-4">
+      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl px-4">
         {SHORTCUTS.map((def) => (
           <ShortcutRow
             key={def.key}

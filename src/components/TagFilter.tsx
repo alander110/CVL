@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTagStore } from '../stores/tagStore';
+import { CloseIcon } from '../utils/icons';
 
 export default function TagFilter() {
   const tags = useTagStore((s) => s.tags);
@@ -9,15 +10,27 @@ export default function TagFilter() {
   const toggleTagFilter = useTagStore((s) => s.toggleTagFilter);
   const clearTagFilter = useTagStore((s) => s.clearTagFilter);
   const setFilterMode = useTagStore((s) => s.setFilterMode);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetchTags();
   }, [fetchTags]);
 
+  // 滚轮横向滚动
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollLeft += e.deltaY;
+    }
+  }, []);
+
   if (tags.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-1.5 px-3 py-1.5 overflow-x-auto shrink-0 border-b border-black/5 dark:border-white/5 scrollbar-hide"
+    <div
+      ref={scrollRef}
+      onWheel={handleWheel}
+      className="flex items-center gap-1 px-2 py-1.5 overflow-x-auto shrink-0
+                 border-b border-black/5 dark:border-white/5 scrollbar-hide"
       style={{ scrollbarWidth: 'none' }}
     >
       {/* 标签药丸 */}
@@ -46,6 +59,19 @@ export default function TagFilter() {
                 {tag.item_count}
               </span>
             )}
+            {/* 已选中标签显示删除图标 */}
+            {isSelected && (
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleTagFilter(tag.id);
+                }}
+                className="ml-0.5 w-3 h-3 flex items-center justify-center rounded-full
+                           hover:bg-white/20 transition-colors"
+              >
+                <CloseIcon className="w-3 h-3" />
+              </span>
+            )}
           </button>
         );
       })}
@@ -63,16 +89,16 @@ export default function TagFilter() {
         </button>
       )}
 
-      {/* 清除筛选 */}
+      {/* 清除全部筛选 */}
       {selectedTagIds.length > 0 && (
         <button
           onClick={clearTagFilter}
           className="flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px]
                      text-gray-400 hover:text-gray-600 dark:hover:text-gray-300
                      hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0"
-          title="清除标签筛选"
-        >
-          ✕ 清除
+          title="清除全部标签筛选"
+>
+          <CloseIcon className="w-3 h-3" />
         </button>
       )}
     </div>

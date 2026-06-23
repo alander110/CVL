@@ -1,5 +1,6 @@
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useUIStore } from '../../stores/uiStore';
+import { SunIcon, MoonIcon, MonitorIcon } from '../../utils/icons';
 import type { Theme, FontSize } from '../../stores/settingsStore';
 
 // ── 工具组件 ──────────────────────────────────────────────────────────────────
@@ -10,10 +11,10 @@ function SettingRow({ label, desc, children }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between py-3.5 border-b border-white/8 last:border-0">
+    <div className="flex items-center justify-between py-3.5 border-b border-black/8 dark:border-white/8 last:border-0">
       <div className="flex-1 pr-4">
-        <div className="text-white/90 text-sm font-medium">{label}</div>
-        {desc && <div className="text-white/40 text-xs mt-0.5">{desc}</div>}
+        <div className="text-gray-700 dark:text-white/90 text-sm font-medium">{label}</div>
+        {desc && <div className="text-gray-400 dark:text-white/40 text-xs mt-0.5">{desc}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
@@ -22,7 +23,7 @@ function SettingRow({ label, desc, children }: {
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 mt-6 first:mt-0">
+    <h2 className="text-gray-400 dark:text-white/50 text-xs font-semibold uppercase tracking-wider mb-2 mt-6 first:mt-0">
       {children}
     </h2>
   );
@@ -33,7 +34,7 @@ function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean
     <button
       onClick={() => onChange(!checked)}
       className={`relative rounded-full transition-colors duration-200
-        ${checked ? 'bg-blue-500' : 'bg-white/20'}`}
+        ${checked ? 'bg-blue-500' : 'bg-black/15 dark:bg-white/20'}`}
       style={{ width: 40, height: 22 }}
     >
       <span
@@ -88,10 +89,10 @@ export default function AppearanceSettings() {
     else setDarkMode(window.matchMedia('(prefers-color-scheme: dark)').matches);
   };
 
-  const THEME_OPTIONS: { key: Theme; label: string; icon: string }[] = [
-    { key: 'light',  label: '浅色', icon: '☀️' },
-    { key: 'dark',   label: '深色', icon: '🌙' },
-    { key: 'system', label: '跟随系统', icon: '💻' },
+  const THEME_OPTIONS: { key: Theme; label: string; icon: React.ReactNode }[] = [
+    { key: 'light',  label: '浅色', icon: <SunIcon className="size-4" /> },
+    { key: 'dark',   label: '深色', icon: <MoonIcon className="size-4" /> },
+    { key: 'system', label: '跟随系统', icon: <MonitorIcon className="size-4" /> },
   ];
 
   const FONT_SIZES: { key: FontSize; label: string }[] = [
@@ -112,16 +113,16 @@ export default function AppearanceSettings() {
             className={`flex flex-col items-center gap-2 py-4 rounded-xl border transition-all
               ${theme === opt.key
                 ? 'border-blue-400/70 bg-blue-500/15 text-blue-300'
-                : 'border-white/10 bg-white/5 text-white/60 hover:border-white/20 hover:text-white/80'}`}
+                : 'border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/5 text-gray-500 dark:text-white/60 hover:border-black/20 dark:hover:border-white/20 hover:text-gray-700 dark:hover:text-white/80'}`}
           >
-            <span className="text-2xl">{opt.icon}</span>
+            <span className="flex items-center text-2xl">{opt.icon}</span>
             <span className="text-xs font-medium">{opt.label}</span>
           </button>
         ))}
       </div>
 
       <SectionTitle>强调色</SectionTitle>
-      <div className="bg-white/5 rounded-xl p-4 mb-6">
+      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl p-4 mb-6">
         <div className="flex gap-3 flex-wrap">
           {ACCENT_COLORS.map((color) => (
             <button
@@ -139,7 +140,7 @@ export default function AppearanceSettings() {
       </div>
 
       <SectionTitle>字体</SectionTitle>
-      <div className="bg-white/5 rounded-xl px-4">
+      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl px-4">
         <SettingRow label="界面字号">
           <div className="flex gap-1.5">
             {FONT_SIZES.map((fs) => (
@@ -149,7 +150,7 @@ export default function AppearanceSettings() {
                 className={`px-2.5 py-1 rounded-md text-xs transition-colors
                   ${fontSize === fs.key
                     ? 'bg-blue-500 text-white'
-                    : 'bg-white/10 text-white/60 hover:text-white/90'}`}
+                    : 'bg-black/[0.06] dark:bg-white/10 text-gray-500 dark:text-white/60 hover:text-gray-700 dark:hover:text-white/90'}`}
               >
                 {fs.label}
               </button>
@@ -161,12 +162,12 @@ export default function AppearanceSettings() {
           <select
             value={fontFamily}
             onChange={(e) => save('appearance.fontFamily', e.target.value)}
-            className="bg-white/10 text-white/90 text-sm rounded-lg px-3 py-1.5 border border-white/15
+            className="bg-black/[0.06] dark:bg-white/10 text-gray-700 dark:text-white/90 text-sm rounded-lg px-3 py-1.5 border border-black/15 dark:border-white/15
                        focus:outline-none focus:border-blue-400/60 appearance-none cursor-pointer"
           >
-            <option value="system" className="bg-[#1a1a2e] text-white">系统默认</option>
-            <option value="Microsoft YaHei" className="bg-[#1a1a2e] text-white">微软雅黑</option>
-            <option value="更纱黑体" className="bg-[#1a1a2e] text-white">更纱黑体</option>
+            <option value="system" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">系统默认</option>
+            <option value="Microsoft YaHei" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">微软雅黑</option>
+            <option value="更纱黑体" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">更纱黑体</option>
           </select>
         </SettingRow>
 
@@ -174,21 +175,21 @@ export default function AppearanceSettings() {
           <select
             value={monoFont}
             onChange={(e) => save('appearance.monoFont', e.target.value)}
-            className="bg-white/10 text-white/90 text-sm rounded-lg px-3 py-1.5 border border-white/15
+            className="bg-black/[0.06] dark:bg-white/10 text-gray-700 dark:text-white/90 text-sm rounded-lg px-3 py-1.5 border border-black/15 dark:border-white/15
                        focus:outline-none focus:border-blue-400/60 appearance-none cursor-pointer"
           >
-            <option value="Cascadia Code" className="bg-[#1a1a2e] text-white">Cascadia Code</option>
-            <option value="Fira Code" className="bg-[#1a1a2e] text-white">Fira Code</option>
-            <option value="JetBrains Mono" className="bg-[#1a1a2e] text-white">JetBrains Mono</option>
+            <option value="Cascadia Code" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">Cascadia Code</option>
+            <option value="Fira Code" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">Fira Code</option>
+            <option value="JetBrains Mono" className="bg-white dark:bg-[#1e1e1e] text-gray-800 dark:text-white">JetBrains Mono</option>
           </select>
         </SettingRow>
       </div>
 
       <SectionTitle>窗口</SectionTitle>
-      <div className="bg-white/5 rounded-xl px-4">
+      <div className="bg-black/[0.03] dark:bg-white/5 rounded-xl px-4">
         <SettingRow label="窗口不透明度" desc={`${opacity}%`}>
           <div className="flex items-center gap-3">
-            <span className="text-white/40 text-xs">50%</span>
+            <span className="text-gray-400 dark:text-white/40 text-xs">50%</span>
             <input
               type="range"
               min={50}
@@ -197,7 +198,7 @@ export default function AppearanceSettings() {
               onChange={(e) => save('appearance.opacity', Number(e.target.value))}
               className="w-28 accent-blue-400"
             />
-            <span className="text-white/40 text-xs">100%</span>
+            <span className="text-gray-400 dark:text-white/40 text-xs">100%</span>
           </div>
         </SettingRow>
 

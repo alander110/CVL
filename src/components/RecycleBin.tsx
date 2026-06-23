@@ -10,6 +10,7 @@ import {
   batchPermanentDelete as tauriBatchPermanentDelete,
 } from '../hooks/useTauriCommand';
 import { formatRelativeTime, getTypeLabel, getTypeIcon, formatFileSize } from '../utils/format';
+import { TrashIcon, CloseIcon } from '../utils/icons';
 import type { ClipItem } from '../types';
 
 export default function RecycleBin() {
@@ -163,7 +164,7 @@ export default function RecycleBin() {
                       border-b border-black/5 dark:border-white/8
                       bg-black/3 dark:bg-black/20">
         <div className="flex items-center gap-2">
-          <span className="text-sm">🗑️</span>
+          <TrashIcon className="size-4" />
           <span className="text-xs font-medium text-gray-700 dark:text-gray-300">回收站</span>
           <span className="text-[10px] text-gray-400">({total} 条)</span>
         </div>
@@ -214,7 +215,7 @@ export default function RecycleBin() {
             className="w-6 h-6 flex items-center justify-center rounded
                        hover:bg-black/5 dark:hover:bg-white/10 transition-colors text-gray-400"
           >
-            ✕
+                        <CloseIcon className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -232,7 +233,7 @@ export default function RecycleBin() {
         </div>
       ) : items.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500">
-          <span className="text-4xl opacity-40">🗑️</span>
+          <span className="opacity-40"><TrashIcon className="size-16" /></span>
           <p className="text-sm">回收站为空</p>
         </div>
       ) : (

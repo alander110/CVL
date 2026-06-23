@@ -4,6 +4,7 @@ import { useClipboardStore } from '../stores/clipboardStore';
 import { copyToClipboard } from '../hooks/useTauriCommand';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import ClipItemCard from './ClipItemCard';
+import { EmptyClipboardIcon } from '../utils/icons';
 
 export default function ClipItemList() {
   const items = useClipboardStore((s) => s.items);
@@ -19,7 +20,8 @@ export default function ClipItemList() {
     count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => 84,
-    overscan: 5,
+    overscan: 8,
+    measureElement: (element) => element.getBoundingClientRect().height,
   });
 
   // 键盘导航
@@ -96,7 +98,7 @@ export default function ClipItemList() {
   if (!isLoading && items.length === 0) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-3 text-gray-400 dark:text-gray-500">
-        <span className="text-4xl opacity-40">📋</span>
+        <span className="opacity-40"><EmptyClipboardIcon className="size-16" /></span>
         <p className="text-sm">暂无剪贴板记录</p>
         <p className="text-xs opacity-60">复制内容后将自动出现在这里</p>
       </div>
@@ -117,12 +119,13 @@ export default function ClipItemList() {
           return (
             <div
               key={virtualItem.key}
+              data-index={virtualItem.index}
+              ref={virtualizer.measureElement}
               style={{
                 position: 'absolute',
                 top: 0,
                 left: 0,
                 width: '100%',
-                height: `${virtualItem.size}px`,
                 transform: `translateY(${virtualItem.start}px)`,
               }}
             >

@@ -87,7 +87,11 @@ pub async fn copy_to_clipboard(state: State<'_, AppState>, id: String) -> Result
     // 3. 写入系统剪贴板（仅 Windows）
     #[cfg(target_os = "windows")]
     {
-        write_to_clipboard_windows(&item.content_plain)?;
+        if item.item_type == "image" {
+            write_image_to_clipboard_windows(&item.content)?;
+        } else {
+            write_to_clipboard_windows(&item.content_plain)?;
+        }
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -149,6 +153,87 @@ fn write_to_clipboard_windows(text: &str) -> Result<(), String> {
 
         if result.is_null() {
             Err("SetClipboardData 失败".to_string())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// 使用 Windows API 将图片文件写入剪贴板（CF_DIBV5）
+#[cfg(target_os = "windows")]
+fn write_image_to_clipboard_windows(image_path: &str) -> Result<(), String> {
+    use windows_sys::Win32::{
+        Foundation::FALSE,
+        System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData},
+        System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE},
+        Graphics::Gdi::{BITMAPV5HEADER, BI_RGB},
+    };
+
+    // 解码图片
+    let mut reader = ::image::ImageReader::open(image_path)
+        .map_err(|e| format!("打开图片失败: {}", e))?;
+    reader = reader.with_guessed_format()
+        .map_err(|e| format!("识别图片格式失败: {}", e))?;
+    let img = reader.decode()
+        .map_err(|e| format!("解码图片失败: {}", e))?;
+    let rgba = img.to_rgba8();
+    let w = rgba.width();
+    let h = rgba.height();
+
+    // 计算 DIB 数据大小（每行 DWORD 对齐，32bpp）
+    let stride = ((w * 32 + 31) / 32) * 4;
+    let header_size = std::mem::size_of::<BITMAPV5HEADER>();
+    let pixel_size = (stride * h) as usize;
+    let total_size = header_size + pixel_size;
+
+    unsafe {
+        let hmem = GlobalAlloc(GMEM_MOVEABLE, total_size);
+        if hmem.is_null() {
+            return Err("GlobalAlloc 失败".to_string());
+        }
+
+        let ptr = GlobalLock(hmem) as *mut u8;
+        if ptr.is_null() {
+            GlobalUnlock(hmem);
+            return Err("GlobalLock 失败".to_string());
+        }
+
+        // 写入 BITMAPV5HEADER
+        let header = ptr as *mut BITMAPV5HEADER;
+        *header = std::mem::zeroed();
+        (*header).bV5Size = header_size as u32;
+        (*header).bV5Width = w as i32;
+        (*header).bV5Height = h as i32; // 正数 = 自底向上
+        (*header).bV5Planes = 1;
+        (*header).bV5BitCount = 32;
+        (*header).bV5Compression = BI_RGB;
+        (*header).bV5SizeImage = pixel_size as u32;
+
+        // 写入像素数据（自底向上 BGRA）
+        let pixel_ptr = ptr.add(header_size);
+        for y in 0..h {
+            for x in 0..w {
+                let src = rgba.get_pixel(x, h - 1 - y); // 自底向上
+                let dst = pixel_ptr.add((y * stride + x * 4) as usize);
+                *dst = src[2];  // B
+                *dst.add(1) = src[1]; // G
+                *dst.add(2) = src[0]; // R
+                *dst.add(3) = src[3]; // A
+            }
+        }
+
+        GlobalUnlock(hmem);
+
+        if OpenClipboard(std::ptr::null_mut()) == FALSE {
+            return Err("OpenClipboard 失败".to_string());
+        }
+        EmptyClipboard();
+        // CF_DIBV5 = 17
+        let result = SetClipboardData(17, hmem);
+        CloseClipboard();
+
+        if result.is_null() {
+            Err("SetClipboardData(CF_DIBV5) 失败".to_string())
         } else {
             Ok(())
         }

@@ -79,6 +79,7 @@ pub fn run() {
             commands::drag::start_drag,
             commands::image::get_image_data,
             commands::image::convert_image,
+            commands::image::read_image_file,
             commands::code::format_code,
             commands::code::detect_language,
         ])
@@ -118,7 +119,7 @@ pub fn run() {
             setup_tray(app)?;
 
             // 注册全局快捷键
-            setup_shortcuts(app)?;
+            let _ = setup_shortcuts(app);
 
             // 窗口事件：关闭按钮 → 隐藏到托盘
             if let Some(window) = app.get_webview_window("main") {
