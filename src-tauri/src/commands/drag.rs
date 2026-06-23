@@ -55,9 +55,9 @@ pub async fn start_drag(
             };
 
             Ok(DragData {
-                original_path,
+                original_path: original_path.clone(),
                 thumbnail_path,
-                file_paths: Some(vec![original_path.clone()]),
+                file_paths: Some(vec![original_path]),
             })
         }
         "files" => {

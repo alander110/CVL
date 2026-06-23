@@ -1,6 +1,9 @@
-﻿mod clipboard;
+﻿#[allow(dead_code)]
+mod clipboard;
 mod commands;
+#[allow(dead_code)]
 mod db;
+#[allow(dead_code)]
 mod models;
 
 use clipboard::{ClipboardContent, ClipboardMonitor};
@@ -70,6 +73,14 @@ pub fn run() {
             commands::settings::restore_database,
             commands::settings::vacuum_database,
             commands::settings::reset_all_data,
+            commands::diff::compare_items,
+            commands::diff::get_diff_history,
+            commands::diff::clear_diff_history,
+            commands::drag::start_drag,
+            commands::image::get_image_data,
+            commands::image::convert_image,
+            commands::code::format_code,
+            commands::code::detect_language,
         ])
         .setup(move |app| {
             let app_handle = app.handle().clone();

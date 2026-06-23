@@ -33,7 +33,7 @@ pub async fn compare_items(
     let mut new_line: u32 = 0;
     let mut added: u32 = 0;
     let mut removed: u32 = 0;
-    let mut modified: u32 = 0;
+    let modified: u32;
     let mut total_changes: u32 = 0;
 
     for change in text_diff.iter_all_changes() {

@@ -171,7 +171,7 @@ pub async fn convert_image(
 
 /// 从文件读取图片宽高和格式
 fn read_image_dimensions(path: &std::path::Path) -> Option<(u32, u32, String)> {
-    let reader = image::ImageReader::open(path).ok()?.into_inner();
+    let reader = image::ImageReader::open(path).ok()?.with_guessed_format().ok()?;
     let format = reader.format().map(|f| format!("{:?}", f).to_lowercase());
     let img = reader.decode().ok()?;
     Some((

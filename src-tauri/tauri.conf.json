@@ -1,6 +1,12 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicokimmel/tauri/dev/tooling/cli/schema.json",
   "identifier": "com.cvl.app",
+  "build": {
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
   "app": {
     "withGlobalTauri": true,
     "windows": [
