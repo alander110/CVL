@@ -1,0 +1,31 @@
+{
+  "$schema": "https://raw.githubusercontent.com/nicokimmel/tauri/dev/tooling/cli/schema.json",
+  "identifier": "com.cvl.app",
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "CVL",
+        "width": 380,
+        "height": 640,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "capabilities": ["default"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "icon": [
+      "../assets/icons/app-icon.ico",
+      "../assets/icons/app-icon.svg"
+    ]
+  }
+}
