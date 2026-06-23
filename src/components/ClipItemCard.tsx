@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ClipItem, Tag } from '../types';
+import type { ClipItem } from '../types';
 import { formatRelativeTime, formatFileSize, getTypeLabel, getTypeIcon } from '../utils/format';
 import { copyToClipboard, deleteItem, toggleFavorite, togglePin } from '../hooks/useTauriCommand';
 import { useClipboardStore } from '../stores/clipboardStore';
@@ -8,7 +8,6 @@ import { useDiffStore } from '../stores/diffStore';
 import { useDrag } from '../hooks/useDrag';
 import { useImagePreview } from '../hooks/useImagePreview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { createPortal } from 'react-dom';
 import ContentEditor from './ContentEditor';
 import TagSelector from './TagSelector';
 import CodePreview from './CodePreview';
@@ -23,7 +22,7 @@ interface ClipItemCardProps {
 
 // ─── 标签药丸子组件 ─────────────────────────────────────────────────────────────
 
-function TagPills({ tags }: { tags: Tag[] }) {
+function TagPills({ tags }: { tags: import('../types').Tag[] }) {
   if (tags.length === 0) return null;
   return (
     <div className="flex items-center gap-1 flex-wrap mt-1">
@@ -53,9 +52,8 @@ function ImageThumbnail({ itemId }: { itemId: string }) {
     // 动态导入 convertFileSrc 并加载缩略图
     import('@tauri-apps/api/core').then(({ convertFileSrc }) => {
       // 缩略图路径约定：images/thumbnails/{id}_thumb.webp
-      // 这里先尝试加载，失败则不显示
       const thumbPath = `thumbnails/${itemId}_thumb.webp`;
-      // 实际需要从后端获取路径，这里简化处理
+      setThumbUrl(convertFileSrc(thumbPath));
     }).catch(() => {});
   }, [itemId]);
 

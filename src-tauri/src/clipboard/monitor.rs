@@ -17,7 +17,6 @@ use windows_sys::Win32::{
         DataExchange::{
             AddClipboardFormatListener, CloseClipboard, GetClipboardData,
             OpenClipboard, RemoveClipboardFormatListener, RegisterClipboardFormatW,
-            CF_DIB, CF_DIBV5, CF_HDROP, CF_UNICODETEXT,
         },
         Memory::{GlobalLock, GlobalSize, GlobalUnlock},
         ProcessStatus::GetModuleFileNameExW,
@@ -36,6 +35,16 @@ use windows_sys::Win32::{
 // WM_USER + 1：用于通知消息循环退出
 #[cfg(target_os = "windows")]
 const WM_STOP: u32 = WM_USER + 1;
+
+// 剪贴板格式常量（windows-sys 0.59 中不从 DataExchange 导出）
+#[cfg(target_os = "windows")]
+const CF_UNICODETEXT: u32 = 13;
+#[cfg(target_os = "windows")]
+const CF_DIB: u32 = 8;
+#[cfg(target_os = "windows")]
+const CF_DIBV5: u32 = 17;
+#[cfg(target_os = "windows")]
+const CF_HDROP: u32 = 15;
 // CF_HTML 格式注册名
 #[cfg(target_os = "windows")]
 const CF_HTML_NAME: &str = "HTML Format\0";
@@ -122,7 +131,7 @@ impl ClipboardMonitor {
             let hwnd = *self.hwnd.lock().unwrap();
             if hwnd != 0 {
                 unsafe {
-                    PostMessageW(hwnd as HWND, WM_STOP, 0, 0);
+                    PostMessageW(hwnd as _, WM_STOP, 0, 0);
                 }
             }
         }
@@ -180,10 +189,10 @@ fn run_message_loop(
             lpfnWndProc: Some(wnd_proc),
             cbClsExtra: 0,
             cbWndExtra: 0,
-            hInstance: 0,
-            hIcon: 0,
-            hCursor: 0,
-            hbrBackground: 0,
+            hInstance: std::ptr::null_mut(),
+            hIcon: std::ptr::null_mut(),
+            hCursor: std::ptr::null_mut(),
+            hbrBackground: std::ptr::null_mut(),
             lpszMenuName: std::ptr::null(),
             lpszClassName: class_name.as_ptr(),
         };
@@ -198,12 +207,12 @@ fn run_message_loop(
             WS_OVERLAPPEDWINDOW,
             0, 0, 0, 0,
             HWND_MESSAGE,
-            0,      // hMenu
-            0,      // hInstance
+            std::ptr::null_mut(), // hMenu
+            std::ptr::null_mut(), // hInstance
             std::ptr::null(), // lpParam
         );
 
-        if hwnd == 0 {
+        if hwnd.is_null() {
             log::error!("创建消息窗口失败");
             is_running.store(false, Ordering::SeqCst);
             return;
@@ -325,12 +334,12 @@ unsafe fn read_clipboard_inner(
     let cf_rtf = RegisterClipboardFormatW(cf_rtf_name.as_ptr());
 
     // 检测可用格式
-    let has_unicode = GetClipboardData(CF_UNICODETEXT) != 0;
-    let has_html = cf_html != 0 && GetClipboardData(cf_html) != 0;
-    let has_rtf = cf_rtf != 0 && GetClipboardData(cf_rtf) != 0;
-    let has_hdrop = GetClipboardData(CF_HDROP) != 0;
-    let has_dib = GetClipboardData(CF_DIB) != 0;
-    let has_dibv5 = GetClipboardData(CF_DIBV5) != 0;
+    let has_unicode = !GetClipboardData(CF_UNICODETEXT).is_null();
+    let has_html = cf_html != 0 && !GetClipboardData(cf_html).is_null();
+    let has_rtf = cf_rtf != 0 && !GetClipboardData(cf_rtf).is_null();
+    let has_hdrop = !GetClipboardData(CF_HDROP).is_null();
+    let has_dib = !GetClipboardData(CF_DIB).is_null();
+    let has_dibv5 = !GetClipboardData(CF_DIBV5).is_null();
 
     // ── 文件列表 ──────────────────────────────────────────────────────────
     if has_hdrop {
@@ -435,7 +444,7 @@ unsafe fn read_clipboard_inner(
 #[cfg(target_os = "windows")]
 unsafe fn read_unicode_text() -> Option<String> {
     let handle = GetClipboardData(CF_UNICODETEXT);
-    if handle == 0 {
+    if handle.is_null() {
         return None;
     }
     let ptr = GlobalLock(handle) as *const u16;
@@ -466,7 +475,7 @@ unsafe fn read_unicode_text() -> Option<String> {
 #[cfg(target_os = "windows")]
 unsafe fn read_html_format(cf_html: u32) -> Option<String> {
     let handle = GetClipboardData(cf_html);
-    if handle == 0 {
+    if handle.is_null() {
         return None;
     }
     let ptr = GlobalLock(handle) as *const u8;
@@ -507,7 +516,7 @@ fn parse_cf_html_offset(header: &str, key: &str) -> Option<usize> {
 #[cfg(target_os = "windows")]
 unsafe fn read_rtf_format(cf_rtf: u32) -> Option<String> {
     let handle = GetClipboardData(cf_rtf);
-    if handle == 0 {
+    if handle.is_null() {
         return None;
     }
     let ptr = GlobalLock(handle) as *const u8;
@@ -536,7 +545,7 @@ unsafe fn read_files_content(
     source_app_path: String,
 ) -> Option<ClipboardContent> {
     let handle = GetClipboardData(CF_HDROP);
-    if handle == 0 {
+    if handle.is_null() {
         return None;
     }
 
@@ -597,7 +606,7 @@ unsafe fn read_image_content(
     source_app_path: String,
 ) -> Option<ClipboardContent> {
     let handle = GetClipboardData(format);
-    if handle == 0 {
+    if handle.is_null() {
         return None;
     }
     let ptr = GlobalLock(handle) as *const u8;
@@ -716,7 +725,7 @@ fn get_screen_resolution() -> (u32, u32) {
 fn get_source_app_info() -> (String, String, String) {
     unsafe {
         let hwnd = GetForegroundWindow();
-        if hwnd == 0 {
+        if hwnd.is_null() {
             return (String::new(), String::new(), String::new());
         }
 
@@ -743,7 +752,7 @@ fn get_source_app_info() -> (String, String, String) {
             FALSE,
             pid,
         );
-        if process_handle == 0 {
+        if process_handle.is_null() {
             return (String::new(), window_title, String::new());
         }
 
@@ -751,7 +760,7 @@ fn get_source_app_info() -> (String, String, String) {
         let mut path_buf: Vec<u16> = vec![0u16; 1024];
         let path_len = GetModuleFileNameExW(
             process_handle,
-            0, // hModule: NULL = 主可执行文件
+            std::ptr::null_mut(), // hModule: NULL = 主可执行文件
             path_buf.as_mut_ptr(),
             1024,
         );

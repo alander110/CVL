@@ -333,7 +333,7 @@ fn detect_code(s: &str) -> Option<String> {
     // 基本代码特征检测
     let has_braces = s.contains('{') && s.contains('}');
     let has_indent = s.lines().any(|l| l.starts_with("    ") || l.starts_with('\t'));
-    let has_semicolons = s.chars().filter(|&c| c == ';').count() >= 2;
+    let _has_semicolons = s.chars().filter(|&c| c == ';').count() >= 2;
 
     let code_keywords = [
         "function", "const ", "let ", "var ", "import ", "export ",

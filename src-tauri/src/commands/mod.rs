@@ -106,11 +106,13 @@ pub async fn copy_to_clipboard(state: State<'_, AppState>, id: String) -> Result
 fn write_to_clipboard_windows(text: &str) -> Result<(), String> {
     use windows_sys::Win32::Foundation::FALSE;
     use windows_sys::Win32::System::DataExchange::{
-        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData, CF_UNICODETEXT,
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
     };
     use windows_sys::Win32::System::Memory::{
-        GlobalAlloc, GlobalFree, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
+        GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE,
     };
+
+    const CF_UNICODETEXT: u32 = 13;
 
     // UTF-16LE 编码（Windows Unicode 格式），末尾含 null
     let utf16: Vec<u16> = text.encode_utf16().chain(std::iter::once(0u16)).collect();
@@ -119,22 +121,20 @@ fn write_to_clipboard_windows(text: &str) -> Result<(), String> {
     unsafe {
         // 分配全局内存
         let hmem = GlobalAlloc(GMEM_MOVEABLE, byte_size);
-        if hmem == 0 {
+        if hmem.is_null() {
             return Err("GlobalAlloc 失败".to_string());
         }
 
         // 写入数据
         let ptr = GlobalLock(hmem) as *mut u16;
         if ptr.is_null() {
-            GlobalFree(hmem);
             return Err("GlobalLock 失败".to_string());
         }
         std::ptr::copy_nonoverlapping(utf16.as_ptr(), ptr, utf16.len());
         GlobalUnlock(hmem);
 
-        // 打开剪贴板（hwnd = 0 表示使用当前线程）
-        if OpenClipboard(0) == FALSE {
-            GlobalFree(hmem);
+        // 打开剪贴板（hwnd = null 表示使用当前线程）
+        if OpenClipboard(std::ptr::null_mut()) == FALSE {
             return Err("OpenClipboard 失败".to_string());
         }
 
@@ -143,7 +143,7 @@ fn write_to_clipboard_windows(text: &str) -> Result<(), String> {
         let result = SetClipboardData(CF_UNICODETEXT, hmem);
         CloseClipboard();
 
-        if result == 0 {
+        if result.is_null() {
             Err("SetClipboardData 失败".to_string())
         } else {
             Ok(())
